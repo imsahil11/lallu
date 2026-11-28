@@ -1,24 +1,25 @@
 {
-    "version":  "1.0.1",
-    "build":  2,
+    "version":  "1.0.2",
+    "build":  3,
     "mandatory":  false,
     "notes":  [
-                  "Downloads ab app band hone pe bhi chalte rehte hain - asli speed ke saath",
-                  "Online dekhna tez aur smooth, quality badalne pe wahi time se",
-                  "Pixeldrain server jud gaya, Fast server ki galti theek",
-                  "Naya update app khud batayega"
+                  "Download link copy karo ya dost ko bhejo",
+                  "Har mood mein ab saari movies - scroll karte jao",
+                  "Home ki rows ab khatam nahi hoti",
+                  "Dekhi hui list ek tap mein saaf",
+                  "Naye premium buttons"
               ],
     "apks":  {
                  "arm64-v8a":  {
-                                   "url":  "https://lallu.vercel.app/app/lallu-2-arm64-v8a.apk",
-                                   "sha256":  "5b36e36736085a88c9bf72675261af6647a59e86ae28ceea1c92c87e60322581",
-                                   "size":  34214503
+                                   "url":  "https://lallu.vercel.app/app/lallu-3-arm64-v8a.apk",
+                                   "sha256":  "39a9056154016d576fd2d60a9b432f7dcd9307eb68630faf4f282147ee429ec2",
+                                   "size":  34280403
                                },
                  "armeabi-v7a":  {
-                                     "url":  "https://lallu.vercel.app/app/lallu-2-armeabi-v7a.apk",
-                                     "sha256":  "37ba40a7052f771ecbf5cef4fbfdfc23fcd1d44a74b96b83192e8d2ee6f45ddd",
-                                     "size":  31313989
+                                     "url":  "https://lallu.vercel.app/app/lallu-3-armeabi-v7a.apk",
+                                     "sha256":  "4233e2e3bfc80a654130c68965258b04bd0202beefcb077e9c669dcb177aaa18",
+                                     "size":  31379889
                                  }
              },
-    "published":  "2026-11-28T13:35:56Z"
+    "published":  "2026-11-28T17:44:48Z"
 }
