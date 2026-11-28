@@ -93,6 +93,7 @@ function appleVersion(ua, re) {
 
 function browserOf(ua, hints) {
   const brands = (hints?.brands || []).join(' ');
+  if (/LalluApp\//.test(ua))                 return 'Lallu App';
   if (/Instagram/i.test(ua))                 return 'Instagram (in-app)';
   if (/FBAN|FBAV|FB_IAB|FBIOS/i.test(ua))    return 'Facebook (in-app)';
   if (/Snapchat/i.test(ua))                  return 'Snapchat (in-app)';

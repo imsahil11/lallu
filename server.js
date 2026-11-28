@@ -945,6 +945,14 @@ app.get('/api/servers', async (req, res) => {
   const { dltype, fid } = req.query;
   if (!['cloud', 'drive'].includes(dltype) || !fid) return res.status(400).json({ error: 'bad params' });
 
+  // Pages cached in browsers from before Pixeldrain existed run an app.js that only knows Cloud and
+  // Fast. Those callers don't send `c`; when Pixeldrain is the only working server, hand it to them in
+  // the "cloud" slot so their old page still shows a working download button. New clients send c=2.
+  if (!req.query.c) {
+    const json = res.json.bind(res);
+    res.json = (p) => json(p && !p.cloud && !p.fffast && p.pixel ? { ...p, cloud: p.pixel } : p);
+  }
+
   const cKey = `servers:${dltype}:${fid}`;
   const hit  = cacheGet(cKey);
   if (hit) return res.json(hit);
@@ -962,9 +970,16 @@ app.get('/api/servers', async (req, res) => {
     const { fffast: rawFffast, cloud: rawCloud, pixel: rawPixel, anchors } = parseServersHtml(html);
 
     // Pixeldrain (third server): the first copy that actually serves the file. Checked alongside the rest.
+    // A check that times out (cold start, slow hop) is "unknown", not dead: a dead id answers 404 at
+    // once. If no copy is confirmed, the first unknown one is offered rather than hiding Pixeldrain.
     const pixelCheck = (async () => {
-      for (const u of rawPixel) if (await servesFile(u)) return u;
-      return null;
+      let unknown = null;
+      for (const u of rawPixel) {
+        const ok = await servesFile(u);
+        if (ok) return u;
+        if (ok === null && !unknown) unknown = u;
+      }
+      return unknown;
     })();
 
     // Check fffast end-to-end. It answers with a redirect to Google (video-downloads.googleusercontent.com),

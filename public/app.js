@@ -511,7 +511,7 @@ function openFFDownload(link) {
     const empty = d => !d || (!d.cloud && !d.fffast && !d.pixel && d.reason !== 'blocked');
     if (!r || !r.ok || !r.data || (pre && empty(r.data))) {
       PREFETCH.delete(myLink.fid);
-      try { r = await getJSON(`/api/servers?dltype=${encodeURIComponent(myLink.dltype)}&fid=${encodeURIComponent(myLink.fid)}`); }
+      try { r = await getJSON(`/api/servers?c=2&dltype=${encodeURIComponent(myLink.dltype)}&fid=${encodeURIComponent(myLink.fid)}`); }
       catch { r = null; }
     }
     if (S.activeLink !== myLink) return;
@@ -910,7 +910,7 @@ function prefetchServers(links) {
     if (hit && Date.now() - hit.t < 300_000) return;
     PREFETCH.set(l.fid, {
       t: Date.now(),
-      p: getJSON(`/api/servers?dltype=${encodeURIComponent(l.dltype)}&fid=${encodeURIComponent(l.fid)}`).catch(() => null),
+      p: getJSON(`/api/servers?c=2&dltype=${encodeURIComponent(l.dltype)}&fid=${encodeURIComponent(l.fid)}`).catch(() => null),
     });
   });
 }
@@ -1020,7 +1020,12 @@ const ACTION_LABEL = {
   download_click: '⬇️ Quality Chuna', download_start: '🚀 Download Shuru',
   link_generate: '🔗 Link Banaya',
   link_copy: '📋 Copied', link_share: '📤 Shared', server_error: '❌ Error',
+  // from the Android app
+  app_open: '📲 App kholi', movie_open: '🎬 Movie kholi', watch: '▶️ Online dekhi',
+  watch_offline: '📼 Download se dekhi', download_done: '✅ Download pura', update_install: '⬆️ Update install',
 };
+const isApp = l => l.data?.src === 'app';
+const SERVER_NAME = { cloud: 'Cloud', pixel: 'Pixeldrain', fast: 'Fast' };
 
 function fmtTime(ts) {
   if (!ts) return '';
@@ -1052,9 +1057,12 @@ function buildLogEntry(log) {
   const label = u?.name || (u?.num ? `${model} #${u.num}` : model);
   const icon  = log.kind === 'pc' ? '💻' : log.kind === 'tablet' ? '📟' : '📱';
   const meta  = [u?.name ? model : null, log.os, log.browser].filter(Boolean).join(' · ');
-  const src = d.source ? ` <span class="admin-log-src">${esc(d.source)}</span>` : '';
+  const srcTxt = isApp(log)
+    ? ['📲 App', SERVER_NAME[d.server] || d.server, d.auto ? 'auto' : null, d.late ? `${d.late} min late` : null].filter(Boolean).join(' · ')
+    : d.source;
+  const src = srcTxt ? ` <span class="admin-log-src">${esc(srcTxt)}</span>` : '';
   const isActive = _adminUserFilter === log.uid;
-  const cls = ['download_click','download_start'].includes(log.action) ? ' entry-download'
+  const cls = ['download_click','download_start','download_done'].includes(log.action) ? ' entry-download'
              : log.action === 'server_error' ? ' entry-error'
              : ['link_copy','link_share'].includes(log.action) ? ' entry-copy' : '';
   const entry = document.createElement('div');
@@ -1168,6 +1176,7 @@ function renderFilteredLogs() {
   let filtered = _adminTab === 'downloads' ? _adminLogs.filter(l => l.action === 'download_start')
                : _adminTab === 'errors'    ? _adminLogs.filter(l => l.action === 'server_error')
                : _adminTab === 'copies'    ? _adminLogs.filter(l => ['link_copy','link_share'].includes(l.action))
+               : _adminTab === 'app'       ? _adminLogs.filter(isApp)
                : _adminLogs;
   if (_adminUserFilter) filtered = filtered.filter(l => l.uid === _adminUserFilter);
 
@@ -1195,6 +1204,7 @@ function renderAdminLogs(logs, stats, users = {}) {
   const downloads = logs.filter(l => l.action === 'download_start').length;
   const errors    = logs.filter(l => l.action === 'server_error').length;
   const copies    = logs.filter(l => ['link_copy','link_share'].includes(l.action)).length;
+  const appCnt    = logs.filter(isApp).length;
   const friendCnt = Object.keys(users).length || new Set(logs.map(l => l.uid).filter(Boolean)).size || stats.uniqueUsers || 0;
 
   statsEl.innerHTML = `
@@ -1216,6 +1226,7 @@ function renderAdminLogs(logs, stats, users = {}) {
     if (tab === 'errors')    return errors    ? `❌ ${errors}`    : '❌';
     if (tab === 'copies')    return copies    ? `📋 ${copies}`    : '📋';
     if (tab === 'friends')   return `👥 ${friendCnt}`;
+    if (tab === 'app')       return appCnt ? `📲 App ${appCnt}` : '📲 App';
     return tab;
   };
 
@@ -1223,7 +1234,7 @@ function renderAdminLogs(logs, stats, users = {}) {
     const tabsEl = document.createElement('div');
     tabsEl.id = 'adminTabs';
     tabsEl.className = 'admin-tabs';
-    ['all','downloads','errors','copies','friends'].forEach(tab => {
+    ['all','app','downloads','errors','copies','friends'].forEach(tab => {
       const btn = document.createElement('button');
       btn.className = `admin-tab${tab === _adminTab ? ' active' : ''}`;
       btn.dataset.tab = tab;
