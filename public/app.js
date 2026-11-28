@@ -1028,6 +1028,8 @@ const ACTION_LABEL = {
   // from the Android app
   app_open: '📲 App kholi', movie_open: '🎬 Movie kholi', watch: '▶️ Online dekhi',
   watch_offline: '📼 Download se dekhi', download_done: '✅ Download pura', update_install: '⬆️ Update install',
+  // website → app
+  app_strip: '🐣 App guide khola', app_download: '📥 App APK download',
 };
 const isApp = l => l.data?.src === 'app';
 const SERVER_NAME = { cloud: 'Cloud', pixel: 'Pixeldrain', fast: 'Fast' };
@@ -1117,7 +1119,7 @@ function renderFriendsTab(users) {
   const listEl = $('adminLogList');
   const sortedUsers = Object.entries(users).sort((a, b) => (b[1].last || 0) - (a[1].last || 0));
   if (!sortedUsers.length) {
-    listEl.innerHTML = `<div class="admin-empty">📭 Koi friend abhi tak nahi aaya</div>`;
+    listEl.innerHTML = `<div class="admin-empty">📭 ${_adminSrc === 'app' ? 'Abhi kisi phone ne app nahi kholi' : 'Koi friend abhi tak nahi aaya'}</div>`;
     return;
   }
   const dlByUid = {};
@@ -1178,11 +1180,7 @@ function renderFilteredLogs() {
   // Friends tab has its own render
   if (_adminTab === 'friends') { renderFriendsTab(_adminUsers); return; }
 
-  let filtered = _adminTab === 'downloads' ? _adminLogs.filter(l => l.action === 'download_start')
-               : _adminTab === 'errors'    ? _adminLogs.filter(l => l.action === 'server_error')
-               : _adminTab === 'copies'    ? _adminLogs.filter(l => ['link_copy','link_share'].includes(l.action))
-               : _adminTab === 'app'       ? _adminLogs.filter(isApp)
-               : _adminLogs;
+  let filtered = TAB_FILTER[_adminTab] ? _adminLogs.filter(TAB_FILTER[_adminTab]) : _adminLogs;
   if (_adminUserFilter) filtered = filtered.filter(l => l.uid === _adminUserFilter);
 
   if (!filtered.length) {
@@ -1195,57 +1193,100 @@ function renderFilteredLogs() {
   listEl.appendChild(frag);
 }
 
+// The panel has two sections — 🌐 Website and 📲 App (the Android app) — each with its own numbers,
+// tabs and people. Events from the app carry data.src = 'app'; app phones report browser "Lallu App".
+let _adminSrc = 'web';
+let _adminAllLogs = [];
+let _adminAllUsers = {};
+const TAB_FILTER = {
+  downloads: l => ['download_start', 'download_done'].includes(l.action),
+  errors:    l => l.action === 'server_error',
+  copies:    l => ['link_copy', 'link_share'].includes(l.action),
+  search:    l => l.action === 'search',
+  watch:     l => ['watch', 'watch_offline'].includes(l.action),
+};
+const SRC_TABS = { web: ['all', 'downloads', 'errors', 'copies', 'friends'], app: ['all', 'search', 'watch', 'downloads', 'copies', 'friends'] };
+
 function renderAdminLogs(logs, stats, users = {}) {
-  _adminLogs  = logs;
-  _adminUsers = users;
-
-  const statsEl  = $('adminStats');
-  const listEl   = $('adminLogList');
+  _adminAllLogs  = logs;
+  _adminAllUsers = users;
   const clearBtn = $('adminClearBtn');
-
   if (clearBtn) clearBtn.style.display = logs.length ? 'block' : 'none';
+  renderAdminSection();
+}
 
-  // Fix: downloads = only download_start (not clicks)
-  const downloads = logs.filter(l => l.action === 'download_start').length;
-  const errors    = logs.filter(l => l.action === 'server_error').length;
-  const copies    = logs.filter(l => ['link_copy','link_share'].includes(l.action)).length;
-  const appCnt    = logs.filter(isApp).length;
-  const friendCnt = Object.keys(users).length || new Set(logs.map(l => l.uid).filter(Boolean)).size || stats.uniqueUsers || 0;
+function renderAdminSection() {
+  const app = _adminSrc === 'app';
+  const isAppUser = u => u?.browser === 'Lallu App';
+  _adminLogs  = _adminAllLogs.filter(l => isApp(l) === app);
+  _adminUsers = Object.fromEntries(Object.entries(_adminAllUsers).filter(([, u]) => isAppUser(u) === app));
+  const logs  = _adminLogs;
+  const count = f => logs.filter(f).length;
 
+  const statsEl = $('adminStats');
+  const listEl  = $('adminLogList');
+
+  // Website / App switch (built once, above the numbers)
+  let srcEl = $('adminSrc');
+  if (!srcEl) {
+    srcEl = document.createElement('div');
+    srcEl.id = 'adminSrc';
+    srcEl.className = 'admin-src';
+    srcEl.innerHTML = `<button data-src="web">🌐 Website</button><button data-src="app">📲 App</button>`;
+    statsEl.parentNode.insertBefore(srcEl, statsEl);
+    srcEl.addEventListener('click', e => {
+      const b = e.target.closest('[data-src]');
+      if (!b || b.dataset.src === _adminSrc) return;
+      _adminSrc = b.dataset.src;
+      _adminTab = 'all';
+      _adminUserFilter = null;
+      renderAdminSection();
+    });
+  }
+  const appEvents = _adminAllLogs.filter(isApp).length;
+  srcEl.querySelectorAll('[data-src]').forEach(b => {
+    b.classList.toggle('active', b.dataset.src === _adminSrc);
+    const n = b.dataset.src === 'app' ? appEvents : _adminAllLogs.length - appEvents;
+    b.innerHTML = `${b.dataset.src === 'app' ? '📲 App' : '🌐 Website'} <span>${n}</span>`;
+  });
+
+  const people    = Object.keys(_adminUsers).length || new Set(logs.map(l => l.uid).filter(Boolean)).size;
+  const downloads = count(TAB_FILTER.downloads);
+  const fourth    = app ? count(TAB_FILTER.watch) : count(TAB_FILTER.errors);
   statsEl.innerHTML = `
     <div class="admin-stat"><span class="admin-stat-n">${logs.length}</span><span class="admin-stat-l">Events</span></div>
-    <div class="admin-stat"><span class="admin-stat-n">${friendCnt}</span><span class="admin-stat-l">Friends</span></div>
+    <div class="admin-stat"><span class="admin-stat-n">${people}</span><span class="admin-stat-l">${app ? 'Phones' : 'Friends'}</span></div>
     <div class="admin-stat"><span class="admin-stat-n">${downloads}</span><span class="admin-stat-l">Downloads</span></div>
-    <div class="admin-stat"><span class="admin-stat-n">${errors}</span><span class="admin-stat-l">Errors</span></div>
+    <div class="admin-stat"><span class="admin-stat-n">${fourth}</span><span class="admin-stat-l">${app ? 'Online dekhi' : 'Errors'}</span></div>
     <button class="admin-refresh-btn" id="adminRefreshBtn" title="Refresh">🔄</button>`;
-
   $('adminRefreshBtn')?.addEventListener('click', async () => {
     const btn = $('adminRefreshBtn');
     if (btn) { btn.textContent = '⏳'; btn.disabled = true; }
     await refreshAdmin();
   });
 
-  const makeTabLabel = (tab) => {
-    if (tab === 'all')       return `All ${logs.length}`;
-    if (tab === 'downloads') return downloads ? `⬇️ ${downloads}` : '⬇️';
-    if (tab === 'errors')    return errors    ? `❌ ${errors}`    : '❌';
-    if (tab === 'copies')    return copies    ? `📋 ${copies}`    : '📋';
-    if (tab === 'friends')   return `👥 ${friendCnt}`;
-    if (tab === 'app')       return appCnt ? `📲 App ${appCnt}` : '📲 App';
-    return tab;
+  const label = tab => {
+    const n = TAB_FILTER[tab] ? count(TAB_FILTER[tab]) : 0;
+    switch (tab) {
+      case 'all':       return `All ${logs.length}`;
+      case 'downloads': return `⬇️ ${n || ''}`.trim();
+      case 'errors':    return `❌ ${n || ''}`.trim();
+      case 'copies':    return `📋 ${n || ''}`.trim();
+      case 'search':    return `🔍 ${n || ''}`.trim();
+      case 'watch':     return `▶️ ${n || ''}`.trim();
+      case 'friends':   return `${app ? '📱' : '👥'} ${people}`;
+      default:          return tab;
+    }
   };
 
-  if (!$('adminTabs')) {
-    const tabsEl = document.createElement('div');
+  // tabs are rebuilt when the section changes (each section has its own set)
+  const tabs = SRC_TABS[_adminSrc];
+  if (!tabs.includes(_adminTab)) _adminTab = 'all';
+  let tabsEl = $('adminTabs');
+  if (!tabsEl) {
+    tabsEl = document.createElement('div');
     tabsEl.id = 'adminTabs';
     tabsEl.className = 'admin-tabs';
-    ['all','app','downloads','errors','copies','friends'].forEach(tab => {
-      const btn = document.createElement('button');
-      btn.className = `admin-tab${tab === _adminTab ? ' active' : ''}`;
-      btn.dataset.tab = tab;
-      btn.textContent = makeTabLabel(tab);
-      tabsEl.appendChild(btn);
-    });
     listEl.parentNode.insertBefore(tabsEl, listEl);
     tabsEl.addEventListener('click', e => {
       const btn = e.target.closest('[data-tab]');
@@ -1255,13 +1296,15 @@ function renderAdminLogs(logs, stats, users = {}) {
       tabsEl.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === _adminTab));
       renderFilteredLogs();
     });
-  } else {
-    const tabsEl = $('adminTabs');
-    tabsEl.querySelectorAll('.admin-tab').forEach(b => {
-      b.classList.toggle('active', b.dataset.tab === _adminTab);
-      b.textContent = makeTabLabel(b.dataset.tab);
-    });
   }
+  if (tabsEl.dataset.src !== _adminSrc) {
+    tabsEl.dataset.src = _adminSrc;
+    tabsEl.innerHTML = tabs.map(t => `<button class="admin-tab" data-tab="${t}"></button>`).join('');
+  }
+  tabsEl.querySelectorAll('.admin-tab').forEach(b => {
+    b.classList.toggle('active', b.dataset.tab === _adminTab);
+    b.textContent = label(b.dataset.tab);
+  });
 
   renderFilteredLogs();
 }
@@ -1269,7 +1312,45 @@ function renderAdminLogs(logs, stats, users = {}) {
 
 // 
 
+// ── App strip + install guide ──────────────────────────────────────────────
+// Shown on every visit (✕ hides it only for this visit). The APK links come from /app/version.json,
+// the same feed the app's own updater reads, so the newest build is always offered.
+function initAppStrip() {
+  const strip = $('appStrip'), guide = $('appGuide');
+  if (!strip || !guide) return;
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  let apks = null;
+  const feed = fetch('/app/version.json', { cache: 'no-store' }).then(r => r.json()).then(f => { apks = f; return f; }).catch(() => null);
+
+  const showStrip = () => { strip.hidden = false; document.body.classList.add('has-app-strip'); requestAnimationFrame(() => requestAnimationFrame(() => strip.classList.add('show'))); };
+  const hideStrip = () => { strip.classList.remove('show'); document.body.classList.remove('has-app-strip'); setTimeout(() => { strip.hidden = true; }, 420); };
+  setTimeout(showStrip, 1200);
+
+  const mb = b => b ? ` (${Math.round(b / 1e6)} MB)` : '';
+  const openGuide = async () => {
+    track('app_strip');
+    guide.hidden = false;
+    const f = apks || await feed;
+    const main = f?.apks?.['arm64-v8a'], old = f?.apks?.['armeabi-v7a'];
+    const dl = $('appGuideDl'), alt = $('appGuideAlt');
+    $('appGuideSub').textContent = isAndroid
+      ? `Android · Lallu ${f?.version || ''} · 2 minute ka kaam`
+      : 'Ye app sirf Android phone ke liye hai — link phone pe kholo';
+    if (main) { dl.href = main.url; dl.textContent = `⬇️ APK Download karo${mb(main.size)}`; }
+    alt.hidden = !old;
+    alt.onclick = () => { if (!old) return; track('app_download', { abi: 'armeabi-v7a', v: f.version }); location.href = old.url; };
+    dl.onclick = () => track('app_download', { abi: 'arm64-v8a', v: f?.version });
+  };
+  const closeGuide = () => { guide.hidden = true; };
+
+  $('appStripGet').addEventListener('click', openGuide);
+  $('appStripClose').addEventListener('click', hideStrip);
+  $('appGuideClose').addEventListener('click', closeGuide);
+  guide.addEventListener('click', e => { if (e.target === guide) closeGuide(); });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
+  initAppStrip();
   fetchClientHints();
   // once per tab session, so a friend shows up in the admin panel as soon as they open the site
   try {

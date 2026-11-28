@@ -9,7 +9,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>Lallu 🎬</title>
   <meta name="description" content="Seedha movie dhundho, seedha download karo. Koi ad nahi." />
-  <link rel="stylesheet" href="style.css?v=3" />
+  <link rel="stylesheet" href="style.css?v=5" />
 </head>
 <body>
 
@@ -123,6 +123,41 @@
 
   </main>
 
+  <!-- App strip: a small bar at the bottom on every visit (✕ hides it until the next visit) -->
+  <div class="app-strip" id="appStrip" hidden>
+    <div class="app-strip-ico" aria-hidden="true">🐣</div>
+    <div class="app-strip-txt">
+      <strong>Lallu App</strong>
+      <span>Tez downloads · online dekho · Android</span>
+    </div>
+    <button class="app-strip-btn" id="appStripGet" type="button">Download</button>
+    <button class="app-strip-x" id="appStripClose" type="button" aria-label="Band karo">✕</button>
+  </div>
+
+  <!-- App install guide -->
+  <div class="app-guide-overlay" id="appGuide" role="dialog" aria-modal="true" aria-label="Lallu app install" hidden>
+    <div class="app-guide">
+      <div class="app-guide-head">
+        <div class="app-strip-ico" aria-hidden="true">🐣</div>
+        <div>
+          <div class="app-guide-title">Lallu App install karo</div>
+          <div class="app-guide-sub" id="appGuideSub">Android · 2 minute ka kaam</div>
+        </div>
+        <button class="app-strip-x" id="appGuideClose" type="button" aria-label="Band karo">✕</button>
+      </div>
+      <ol class="app-guide-steps">
+        <li><b>Neeche “APK Download karo” dabao.</b> File download hogi.</li>
+        <li><b>File kholo.</b> Phone bolega <i>“Install unknown apps”</i> — <b>Settings</b> dabao aur <b>“Allow from this source”</b> on karke wapas aao.</li>
+        <li><b>Warning aaye toh 10 second ruko,</b> phir <b>“I'm aware…”</b> pe tick karke <b>OK</b> dabao.</li>
+        <li><b>Install</b> dabao.</li>
+        <li>Google Play Protect <b>“Scan app”</b> bole toh <b>Scan</b> karne do, phir <b>Install</b>.</li>
+      </ol>
+      <p class="app-guide-note">Bas! Aage ke updates app khud batayega.</p>
+      <a class="btn-dl app-guide-dl" id="appGuideDl" href="/app/version.json">⬇️ APK Download karo</a>
+      <button class="app-guide-alt" id="appGuideAlt" type="button">Purana phone hai? Ye wala lo</button>
+    </div>
+  </div>
+
   <!-- Toast -->
   <div class="toast" id="toast" role="status" aria-live="polite">
     <span id="toastMsg"></span>
@@ -157,6 +192,6 @@
     </div>
   </div>
 
-  <script src="app.js?v=7"></script>
+  <script src="app.js?v=8"></script>
 </body>
 </html>
