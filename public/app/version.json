@@ -1,25 +1,21 @@
 {
-    "version":  "1.0.2",
-    "build":  3,
+    "version":  "1.0.3",
+    "build":  4,
     "mandatory":  false,
     "notes":  [
-                  "Download link copy karo ya dost ko bhejo",
-                  "Har mood mein ab saari movies - scroll karte jao",
-                  "Home ki rows ab khatam nahi hoti",
-                  "Dekhi hui list ek tap mein saaf",
-                  "Naye premium buttons"
+                  "Minor fixes and improvements"
               ],
     "apks":  {
                  "arm64-v8a":  {
-                                   "url":  "https://lallu.vercel.app/app/lallu-3-arm64-v8a.apk",
-                                   "sha256":  "39a9056154016d576fd2d60a9b432f7dcd9307eb68630faf4f282147ee429ec2",
+                                   "url":  "https://lallu.vercel.app/app/lallu-4-arm64-v8a.apk",
+                                   "sha256":  "840542f7c9cb11589c18abc660232f831a2b94264cdb37e6e5800d72e74ac988",
                                    "size":  34280403
                                },
                  "armeabi-v7a":  {
-                                     "url":  "https://lallu.vercel.app/app/lallu-3-armeabi-v7a.apk",
-                                     "sha256":  "4233e2e3bfc80a654130c68965258b04bd0202beefcb077e9c669dcb177aaa18",
+                                     "url":  "https://lallu.vercel.app/app/lallu-4-armeabi-v7a.apk",
+                                     "sha256":  "c3e6ca8f71e8e8733bc2de9415385829bb15874657b6a0d9676dd5c1cf836fa7",
                                      "size":  31379889
                                  }
              },
-    "published":  "2026-11-28T17:44:48Z"
+    "published":  "2026-11-28T17:58:11Z"
 }
