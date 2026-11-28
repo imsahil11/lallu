@@ -12,7 +12,12 @@ const PORT = process.env.PORT || 3000;
 
 app.use(cors({ origin: process.env.ALLOWED_ORIGIN || '*' }));
 app.use(express.json());
-app.use(express.static(path.join(__dirname, 'public'), { maxAge: '7d', etag: true }));
+// index.html must never be cached (it points at the current app.js?v=N); versioned js/css can be.
+const noCacheHtml = res => res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+app.use(express.static(path.join(__dirname, 'public'), {
+  maxAge: '7d', etag: true,
+  setHeaders: (res, file) => { if (file.endsWith('.html')) noCacheHtml(res); },
+}));
 
 // log any API call slower than 3s (path only, no query string) so "why was it slow" has an answer in the logs
 app.use('/api', (req, res, next) => {
@@ -1278,7 +1283,7 @@ app.get('/api/health', (_, res) => res.json({
 }));
 
 
-app.get('*', (_, res) => res.sendFile(path.join(__dirname, 'public', 'index.html')));
+app.get('*', (_, res) => { noCacheHtml(res); res.sendFile(path.join(__dirname, 'public', 'index.html'), { cacheControl: false }); });
 
 // last-resort error handler: a bug in one route returns a clean JSON error instead of a hung/blank response
 app.use((err, req, res, next) => {   // eslint-disable-line no-unused-vars

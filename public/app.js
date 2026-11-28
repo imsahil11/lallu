@@ -508,7 +508,8 @@ function openFFDownload(link) {
     let r = null;
     const pre = attempt === 0 ? PREFETCH.get(myLink.fid) : null;
     if (pre && Date.now() - pre.t < 300_000) r = await pre.p;
-    if (!r || !r.ok || !r.data) {
+    const empty = d => !d || (!d.cloud && !d.fffast && !d.pixel && d.reason !== 'blocked');
+    if (!r || !r.ok || !r.data || (pre && empty(r.data))) {
       PREFETCH.delete(myLink.fid);
       try { r = await getJSON(`/api/servers?dltype=${encodeURIComponent(myLink.dltype)}&fid=${encodeURIComponent(myLink.fid)}`); }
       catch { r = null; }
@@ -551,6 +552,7 @@ function renderFFServerButtons(data, title, qual, size, onRetry) {
     if (data.reason === 'blocked' && onRetry) { track('server_error', { title, qual, reason: 'blocked' }); showRetry(wrap, 'Server abhi busy hai', msgs.blocked, onRetry); return; }
     // "blocked" without onRetry (shouldn't happen) — fall through to generic message
     track('server_error', { title, qual, reason: data.reason || 'no_server' });
+    if (onRetry) { showRetry(wrap, 'Koi server nahi mila', msgs[data.reason] || 'Abhi koi server available nahi hai — dobara try karo', onRetry); return; }
     wrap.innerHTML = `<div class="state-wrap" style="display:flex"><div class="state-icon">😕</div><p>${esc(msgs[data.reason] || 'Koi server available nahi hai abhi')}</p></div>`;
     return;
   }
