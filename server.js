@@ -948,6 +948,7 @@ app.get('/api/servers', async (req, res) => {
   // Pages cached in browsers from before Pixeldrain existed run an app.js that only knows Cloud and
   // Fast. Those callers don't send `c`; when Pixeldrain is the only working server, hand it to them in
   // the "cloud" slot so their old page still shows a working download button. New clients send c=2.
+  purgeOldPage(req, res);
   if (!req.query.c) {
     const json = res.json.bind(res);
     // the file's page, not the API link: Pixeldrain answers a browser opening /api/file/ with 403 "hotlink_detected"
@@ -1037,6 +1038,7 @@ app.get('/api/servers', async (req, res) => {
 
 // analytics
 app.post('/api/track', async (req, res) => {
+  purgeOldPage(req, res);
   try {
     const ua = req.headers['user-agent'] || '';
     const { action, data, uid, clientHints, env } = req.body || {};
@@ -1252,6 +1254,7 @@ function cleanTitle(t) {
   return (t || '').replace(/\s*\(?\d{4}\)?.*$/i, '').trim();
 }
 app.get('/api/latest', async (req, res) => {
+  purgeOldPage(req, res);
   const cKey = 'latest:ff';
   const hit  = cacheGet(cKey);
   if (hit) return res.json(hit);
@@ -1299,6 +1302,19 @@ app.get('/api/health', (_, res) => res.json({
   proxyListAgeMin: lastProxyFetch ? Math.round((Date.now() - lastProxyFetch) / 60_000) : null,
 }));
 
+
+// A page that a browser cached before index.html went no-cache keeps loading its old app.js for up
+// to 7 days. Every page calls /api/latest (and /api/track, /api/servers) as it runs; current pages
+// mark those calls with c=2, old ones can't. An old page gets `Clear-Site-Data: "cache"`, so the
+// browser drops its cached copy by itself and the next visit loads the current site — no hard
+// refresh needed. Not sent to the Android app (its own client, no browser cache).
+const WEB_BUILD = 2;
+function purgeOldPage(req, res) {
+  const c = Number(req.query?.c || req.body?.c || 0);
+  const ua = req.headers['user-agent'] || '';
+  if (c >= WEB_BUILD || /LalluApp|Dart\//.test(ua)) return;
+  res.set('Clear-Site-Data', '"cache"');
+}
 
 app.get('*', (_, res) => { noCacheHtml(res); res.sendFile(path.join(__dirname, 'public', 'index.html'), { cacheControl: false }); });
 

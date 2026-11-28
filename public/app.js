@@ -68,7 +68,7 @@ function track(action, data = {}) {
   const fire = () => fetch('/api/track', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ action, data, uid: UID, clientHints: _clientHints, env: deviceEnv() }),
+    body: JSON.stringify({ c: 2, action, data, uid: UID, clientHints: _clientHints, env: deviceEnv() }),
     keepalive: true,
   }).catch(() => {});
   if (_hintsPromise && !_clientHints) {
@@ -1442,7 +1442,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // ── Latest chips for trending section ────────────────
 function loadLatestChips(attempt) {
   attempt = attempt || 1;
-  fetch('/api/latest', { signal: AbortSignal.timeout(8000) })
+  fetch('/api/latest?c=2', { signal: AbortSignal.timeout(8000) })
     .then(r => r.json())
     .then(data => {
       const items = data.items || [];
