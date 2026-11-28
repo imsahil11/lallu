@@ -950,7 +950,9 @@ app.get('/api/servers', async (req, res) => {
   // the "cloud" slot so their old page still shows a working download button. New clients send c=2.
   if (!req.query.c) {
     const json = res.json.bind(res);
-    res.json = (p) => json(p && !p.cloud && !p.fffast && p.pixel ? { ...p, cloud: p.pixel } : p);
+    // the file's page, not the API link: Pixeldrain answers a browser opening /api/file/ with 403 "hotlink_detected"
+    const page = (u) => u.replace(/^https:\/\/pixeldrain\.dev\/api\/file\/([A-Za-z0-9]+).*$/, 'https://pixeldrain.dev/u/$1');
+    res.json = (p) => json(p && !p.cloud && !p.fffast && p.pixel ? { ...p, cloud: page(p.pixel) } : p);
   }
 
   const cKey = `servers:${dltype}:${fid}`;

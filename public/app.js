@@ -539,6 +539,10 @@ function openFFDownload(link) {
   fetchServers(0);
 }
 
+// Pixeldrain refuses its direct file API when the link is opened from elsewhere (a friend's chat:
+// "hotlink_detected"), so copy/share hand out the file's page, which has its own Download button.
+const pixelPage = u => { const m = /pixeldrain\.[a-z]+\/api\/file\/([A-Za-z0-9]+)/.exec(u || ''); return m ? `https://pixeldrain.dev/u/${m[1]}` : u; };
+
 function renderFFServerButtons(data, title, qual, size, onRetry) {
   const hasShare = !!navigator.share;
   const wrap = $('ffServersWrap');
@@ -611,7 +615,8 @@ function renderFFServerButtons(data, title, qual, size, onRetry) {
     if (sc) sc.addEventListener('click', () => { navigator.share({ title, url: data.cloud }).catch(() => {}); track('link_share', { title, qual, source: 'Cloud' }); }, { passive: true });
   }
 
-  // Pixeldrain: a direct file link from pixeldrain's own API (download starts at once, no page/ads).
+  // Pixeldrain: opens the file's page on pixeldrain (its Download button starts the file). The direct
+  // API link is refused in browsers (403 hotlink_detected), so the page is the only link that works here.
   if (data.pixel) {
     const card3 = document.createElement('div');
     card3.className = 'dl-action-card';
@@ -621,22 +626,22 @@ function renderFFServerButtons(data, title, qual, size, onRetry) {
         <div class="dl-action-ico">🚀</div>
         <div class="dl-action-info">
           <div class="dl-action-title">Pixeldrain</div>
-          <div class="dl-action-sub">${(data.fffast || data.cloud) ? 'Tez · Direct file' : '⭐ Recommended · Direct file'}</div>
+          <div class="dl-action-sub">${(data.fffast || data.cloud) ? 'Tez · page pe Download dabao' : '⭐ Page khulega · wahan Download dabao'}</div>
         </div>
         <div class="dl-action-btns">
           <button class="btn-copy" id="copyPixel">📋 Copy</button>
           ${hasShare ? '<button class="btn-share" id="sharePixel">📤 Share</button>' : ''}
         </div>
       </div>
-      <a class="btn-dl" href="${esc(data.pixel)}" target="_blank" rel="noopener noreferrer">🚀 Pixeldrain Download</a>`;
+      <a class="btn-dl" href="${esc(pixelPage(data.pixel))}" target="_blank" rel="noopener noreferrer">🚀 Pixeldrain Download</a>`;
     wrap.appendChild(card3);
     card3.querySelector('a.btn-dl').addEventListener('click', () => { track('download_start', { title, qual, source: 'Pixeldrain' }); }, { passive: true });
     card3.querySelector('#copyPixel').addEventListener('click', () => {
-      navigator.clipboard.writeText(data.pixel).then(() => toast('📋 Pixeldrain link copy ho gaya!')).catch(() => {});
+      navigator.clipboard.writeText(pixelPage(data.pixel)).then(() => toast('📋 Pixeldrain link copy ho gaya!')).catch(() => {});
       track('link_copy', { title, qual, source: 'Pixeldrain' });
     }, { passive: true });
     const sp = card3.querySelector('#sharePixel');
-    if (sp) sp.addEventListener('click', () => { navigator.share({ title, url: data.pixel }).catch(() => {}); track('link_share', { title, qual, source: 'Pixeldrain' }); }, { passive: true });
+    if (sp) sp.addEventListener('click', () => { navigator.share({ title, url: pixelPage(data.pixel) }).catch(() => {}); track('link_share', { title, qual, source: 'Pixeldrain' }); }, { passive: true });
   }
 }
 
