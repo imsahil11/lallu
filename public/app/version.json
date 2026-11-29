@@ -1,21 +1,21 @@
 {
-    "version":  "1.0.3",
-    "build":  4,
+    "version":  "1.0.4",
+    "build":  5,
     "mandatory":  false,
     "notes":  [
                   "Minor fixes and improvements"
               ],
     "apks":  {
                  "arm64-v8a":  {
-                                   "url":  "https://lallu.vercel.app/app/lallu-4-arm64-v8a.apk",
-                                   "sha256":  "840542f7c9cb11589c18abc660232f831a2b94264cdb37e6e5800d72e74ac988",
-                                   "size":  34280403
+                                   "url":  "https://lallu.vercel.app/app/lallu-5-arm64-v8a.apk",
+                                   "sha256":  "b25b81c8f12a933e9aeb155c21e66650d0e55cd0e1bcdaf543e738ac3c9dd800",
+                                   "size":  34345939
                                },
                  "armeabi-v7a":  {
-                                     "url":  "https://lallu.vercel.app/app/lallu-4-armeabi-v7a.apk",
-                                     "sha256":  "c3e6ca8f71e8e8733bc2de9415385829bb15874657b6a0d9676dd5c1cf836fa7",
-                                     "size":  31379889
+                                     "url":  "https://lallu.vercel.app/app/lallu-5-armeabi-v7a.apk",
+                                     "sha256":  "7f46b1eeec420b0f62782f12aa9bc8a2605d679dd65fef5f6b72a38b72dbe237",
+                                     "size":  31412657
                                  }
              },
-    "published":  "2026-11-28T17:58:11Z"
+    "published":  "2026-11-29T04:53:25Z"
 }

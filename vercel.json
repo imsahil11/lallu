@@ -18,6 +18,11 @@
       "dest": "/public/app/version.json"
     },
     {
+      "src": "/app/catalog.json",
+      "headers": { "Cache-Control": "no-cache, no-store, must-revalidate" },
+      "dest": "/public/app/catalog.json"
+    },
+    {
       "src": "/app/(.*)",
       "dest": "/public/app/$1"
     },
